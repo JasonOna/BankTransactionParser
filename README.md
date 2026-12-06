@@ -72,6 +72,9 @@ npm run dev
 
 # Production (build then run)
 npm run sync
+
+# Live import mode (actually writes to YNAB)
+LIVE_RUN=runme npm run dev
 ```
 
 ## Project Structure
@@ -180,6 +183,8 @@ LOG_LEVEL=error   # Only errors
 - Verify `SAVINGS_ACCOUNT_ID` and `CREDIT_CARD_ACCOUNT_ID` are correct
 - Check YNAB's transaction list — they may be hidden/unapproved
 - Review sync report for any errors
+- Ensure you set `LIVE_RUN=runme` (exact key name). Typos (for example `LIVE_R400UN`) keep the app in dry-run mode.
+- If a `Transfer : ...` payee is used, the importer maps it to `transfer_account_id` when possible (and falls back safely if not) so YNAB accepts the payload.
 
 ### Duplicate Transactions
 

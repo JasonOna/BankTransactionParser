@@ -14,6 +14,7 @@ export class YnabService {
   private liveRun?: boolean;
   private logger = getLogger();
   private baseUrl = 'https://api.youneedabudget.com/v1';
+  private accountNameToId = new Map<string, string>();
 
   constructor(apiKey: string, budgetId: string, liveRun?: boolean) {
     this.budgetId = budgetId;
@@ -71,17 +72,37 @@ export class YnabService {
     }
 
     // Convert to YNAB format
-    const ynabTransactions = transactions.map(txn => ({
-      date: txn.date.toISOString().split('T')[0], // YYYY-MM-DD format
-      payee_name: txn.payee,
-      memo: txn.memo,
-      category_id: txn.categoryId ?? null,
-      amount: txn.amountMinor * 10, // Convert exact AUD cents to YNAB milliunits.
-      import_id: txn.importId, // Critical for idempotency
-      account_id: txn.accountId,
-      cleared: 'uncleared' as const,
-      approved: false,
-    }));
+    const ynabTransactions = transactions.map(txn => {
+      const rawPayeeName = txn.payee.trim();
+      const transferTargetName = this.extractTransferTarget(rawPayeeName);
+      const transferAccountId = transferTargetName
+        ? this.lookupTransferAccountId(transferTargetName)
+        : undefined;
+
+      if (transferTargetName && !transferAccountId) {
+        this.logger.warn(
+          {
+            payee: rawPayeeName,
+            transferTarget: transferTargetName,
+          },
+          'Transfer-style payee could not be mapped to a YNAB account; importing as regular payee'
+        );
+      }
+
+      const payeeName = transferTargetName ? transferTargetName : rawPayeeName;
+      return {
+        date: txn.date.toISOString().split('T')[0], // YYYY-MM-DD format
+        payee_name: transferAccountId ? undefined : (payeeName || undefined),
+        memo: txn.memo,
+        category_id: transferAccountId ? null : (txn.categoryId ?? null),
+        transfer_account_id: transferAccountId,
+        amount: txn.amountMinor * 10, // Convert exact AUD cents to YNAB milliunits.
+        import_id: txn.importId, // Critical for idempotency
+        account_id: txn.accountId,
+        cleared: 'uncleared' as const,
+        approved: false,
+      };
+    });
 
     try {
       let responseData;
@@ -117,6 +138,7 @@ export class YnabService {
           {
             status: error.response?.status,
             message: error.message,
+            ynabError: error.response?.data,
           },
           'YNAB API error'
         );
@@ -157,6 +179,9 @@ export class YnabService {
 
       // Check accounts exist
       const accounts = budgetResponse.data.data.budget.accounts || [];
+      this.accountNameToId = new Map(
+        accounts.map((account: any) => [String(account.name).trim().toLowerCase(), account.id])
+      );
       const foundAccountIds = new Set(accounts.map((a: any) => a.id));
 
       const missing = accountIds.filter(id => !foundAccountIds.has(id));
@@ -176,5 +201,27 @@ export class YnabService {
       );
       return false;
     }
+  }
+
+  private extractTransferTarget(payeeName: string): string | undefined {
+    const match = payeeName.match(/^transfer\s*:\s*(.+)$/i);
+    return match ? match[1].trim() : undefined;
+  }
+
+  private lookupTransferAccountId(accountName: string): string | undefined {
+    const exact = this.accountNameToId.get(accountName.toLowerCase());
+    if (exact) {
+      return exact;
+    }
+
+    const normalizedTarget = accountName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const [name, id] of this.accountNameToId.entries()) {
+      const normalizedName = name.replace(/[^a-z0-9]/g, '');
+      if (normalizedName === normalizedTarget) {
+        return id;
+      }
+    }
+
+    return undefined;
   }
 }

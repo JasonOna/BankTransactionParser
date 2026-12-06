@@ -109,7 +109,8 @@ export function generateImportId(transaction: Partial<NormalizedTransaction>): s
     transaction.balanceBefore ?? '',
     transaction.balanceAfter ?? '',
   ].join('|');
-  return crypto.createHash('sha256').update(key).digest('hex').substring(0, 16);
+  const refresh = key;
+  return crypto.createHash('sha256').update(refresh).digest('hex').substring(0, 16);
 }
 
 /**

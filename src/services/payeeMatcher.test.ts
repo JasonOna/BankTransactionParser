@@ -82,7 +82,6 @@ describe('PayeeMatcher', () => {
     const prompt = vi
       .fn()
       .mockResolvedValueOnce('Local Cafe')
-      .mockResolvedValueOnce('y')
       .mockResolvedValueOnce('cafe');
 
     const matcher = new PayeeMatcher({
@@ -97,7 +96,7 @@ describe('PayeeMatcher', () => {
     ]);
 
     expect(result.transactions.every(txn => txn.payee === 'Local Cafe')).toBe(true);
-    expect(prompt).toHaveBeenCalledTimes(3);
+    expect(prompt).toHaveBeenCalledTimes(2);
     expect(aliasStore.getMerchantAlias('Cafe A')).toBe('Local Cafe');
     expect(aliasStore.getKeywordAlias('cafe')).toBe('Local Cafe');
     expect(fs.existsSync(path.join(tempDir, 'aliases.json'))).toBe(true);

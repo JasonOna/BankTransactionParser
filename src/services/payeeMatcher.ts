@@ -163,10 +163,7 @@ export class PayeeMatcher {
         continue;
       }
 
-      const saveMerchantAlias = await this.prompt(`Save merchant alias "${merchant}" -> "${selected}"? [Y/n]: `);
-      if (!this.isNo(saveMerchantAlias)) {
-        this.options.aliasStore.setMerchantAlias(merchant, selected);
-      }
+      this.options.aliasStore.setMerchantAlias(merchant, selected);
 
       const keyword = await this.prompt('Optional keyword to map to this payee (blank to skip): ');
       if (keyword.trim()) {
@@ -196,10 +193,6 @@ export class PayeeMatcher {
 
     const exactExisting = this.payees.find(payee => normalizeLookupText(payee.name) === normalizeLookupText(trimmed));
     return exactExisting?.name ?? trimmed;
-  }
-
-  private isNo(response: string): boolean {
-    return ['n', 'no', 'false'].includes(response.trim().toLowerCase());
   }
 
   private createPrompt(): PromptFn {

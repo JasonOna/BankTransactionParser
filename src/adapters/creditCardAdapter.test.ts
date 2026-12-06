@@ -18,7 +18,7 @@ describe('CreditCardAdapter', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    adapter = new CreditCardAdapter(mockAccountId, '0');
+    adapter = new CreditCardAdapter(mockAccountId);
   });
 
   it('should return empty array if file does not exist', async () => {

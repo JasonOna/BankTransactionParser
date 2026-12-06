@@ -32,6 +32,7 @@ export class BankAdapter {
         columns: true,
         skip_empty_lines: true,
         trim: true,
+        relax_column_count: true,
         // Adjust these options based on your bank's CSV format
       });
 
