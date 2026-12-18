@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transaction Review</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">PERSONAL FINANCE</div>
+          <h1>Transaction review</h1>
+          <p>Prepare, inspect, and send your CSV transactions to YNAB.</p>
+        </div>
+        <div class="connection"><span class="connection-dot"></span> Local &amp; private</div>
+      </header>
+
+      <nav class="tabs" aria-label="Workflow">
+        <button class="tab active" id="transactions-tab" type="button">1&nbsp; Transactions</button>
+        <button class="tab" id="payload-tab" type="button" disabled>2&nbsp; Payload preview</button>
+      </nav>
+
+      <section id="transactions-panel" class="panel">
+        <div class="section-heading">
+          <div>
+            <h2>Paste a CSV export</h2>
+            <p>Bank and credit-card formats are detected from their headers.</p>
+          </div>
+          <span class="hint">CSV stays on this machine</span>
+        </div>
+        <label class="sr-only" for="csv-input">CSV contents</label>
+        <textarea id="csv-input" spellcheck="false" placeholder="Paste the complete CSV export here…"></textarea>
+        <div class="toolbar">
+          <span id="notice" role="status"></span>
+          <button id="process-button" class="button primary" type="button">Process transactions</button>
+        </div>
+
+        <section id="rows-section" class="rows-section hidden">
+          <div class="section-heading">
+            <div>
+              <h2>Review transactions</h2>
+              <p>Adjust payee and category. Orange payees aren't in YNAB; red marks a saved repeat; grey marks an unprocessed card row.</p>
+            </div>
+            <div id="row-count" class="row-count"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Payee</th>
+                  <th>Category</th>
+                  <th>Memo</th>
+                  <th class="amount-col">Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="toolbar bottom-toolbar">
+            <span class="hint">Unprocessed card rows will not be included in the payload.</span>
+            <button id="stage-button" class="button primary" type="button">Review YNAB payload</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="payload-panel" class="panel hidden">
+        <div class="section-heading">
+          <div>
+            <h2>Payload preview</h2>
+            <p>This is the exact transaction payload staged for YNAB. Highlighted repeats are still included.</p>
+          </div>
+          <span id="payload-count" class="hint"></span>
+        </div>
+        <pre id="payload-output" class="payload-output"></pre>
+        <div class="toolbar">
+          <button id="back-button" class="button secondary" type="button">Back to transactions</button>
+          <button id="send-button" class="button primary" type="button">Send to YNAB</button>
+        </div>
+      </section>
+    </main>
+    <datalist id="payee-options"></datalist>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

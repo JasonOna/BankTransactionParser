@@ -1,9 +1,10 @@
 # Transaction Import Idempotency Design
 
-> **Status:** Proposed architecture. The current implementation uses the
-> normalized transaction fingerprint and YNAB `import_id`; database-backed
-> import batches and duplicate-review workflows described below are future
-> options, not implemented features.
+> **Status:** Legacy CLI design proposal. The web workflow described in the
+> README uses a local SQLite repeat-history key of transaction date, amount,
+> memo, and resolved payee. It highlights matches without suppressing them and
+> does not send `import_id`. The old terminal sync still uses the fingerprint
+> and YNAB `import_id` described here.
 
 ## Goal
 

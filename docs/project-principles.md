@@ -29,26 +29,25 @@ and any future user interface.
   reconciliation.
 - Dates and sign conventions are explicit at every import boundary.
 
-### 3. Imports are safe to retry
+### 3. Repeat candidates are visible before sending
 
-- Re-uploading the exact same file is a no-op for transaction creation.
-- Overlapping exports are reconciled at transaction level, not only by file
-  identity.
-- Database constraints and a transaction boundary protect against concurrent
-  duplicate uploads where the chosen storage system supports them.
-- Import results report inserted, already-known, rejected, warned, and
-  review-required rows separately.
+- The web workflow marks a row as a repeat only when transaction date, signed
+  amount, memo, and resolved payee match a transaction accepted by YNAB before.
+- A repeat highlight is advisory and does not remove a row from the payload.
+- Repeat history and learned mappings are written only after YNAB accepts the
+  reviewed payload.
+- The web workflow does not claim that uploads or YNAB sends are idempotent.
 
-### 4. Ambiguity is visible, never guessed away
+### 4. Import status is explicit
 
-- No combination of date, amount, and payee is assumed to be universally
-  unique.
-- Identity signals are used from strongest to weakest: provider ID, balance
-  transition, deterministic fingerprint, then occurrence count.
-- If the available data cannot distinguish a repeated transaction from a new
-  legitimate occurrence, the row is preserved for review.
-- Warnings and rejected rows remain observable; the importer does not silently
-  discard or silently correct source data.
+- Card transactions without a valid, non-empty `Processed On` date are shown
+  as unprocessed and omitted from the YNAB payload.
+- Bank transactions are treated as processed because their export has no
+  `Processed On` field.
+- Repeat and unprocessed states are visible during review; repeats remain
+  included while unprocessed card rows do not.
+- Invalid rows and request failures must produce clear errors rather than
+  silently changing source values.
 
 ### 5. Source validation happens before mutation
 
@@ -91,14 +90,15 @@ and any future user interface.
 
 An implementation is not complete unless the affected behavior has checks for:
 
-1. Exact-file retry does not create duplicates.
-2. Overlapping exports retain legitimate repeated transactions.
-3. Ambiguous matches are surfaced for review.
-4. Money calculations reconcile exactly in cents.
-5. Invalid credit-card metadata is rejected before mutation.
-6. Bank balance discontinuities produce warnings without silent correction.
-7. Raw source data remains available after categorization or user edits.
-8. Sensitive values are absent from normal logs and error messages.
+1. Repeat matching uses transaction date, amount, memo, and resolved payee.
+2. Repeat matches are highlighted but remain in the reviewed payload.
+3. Blank or invalid card `Processed On` values are excluded from the payload.
+4. Bank rows remain eligible despite not having a `Processed On` field.
+5. Money calculations reconcile exactly in cents.
+6. Invalid credit-card metadata is rejected before mutation.
+7. Bank balance discontinuities produce warnings without silent correction.
+8. Raw source data remains available after categorization or user edits.
+9. Sensitive values are absent from normal logs and error messages.
 
 ## Out of scope until explicitly adopted
 

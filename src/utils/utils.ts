@@ -6,38 +6,54 @@ import { NormalizedTransaction } from '../types';
  */
 export function parseDate(dateStr: string): Date {
   const trimmed = dateStr.trim();
-  
-  // Try to match DD/MM/YYYY format specifically
-  const ddMmYyyyMatch = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  
-  if (ddMmYyyyMatch) {
-    const [, day, month, year] = ddMmYyyyMatch;
-    // Note: JavaScript Date months are 0-indexed (0 = January, 11 = December)
-    const date = new Date(Number(year), Number(month) - 1, Number(day));
-    
-    if (isNaN(date.getTime())) {
+
+  const createDate = (year: number, monthIndex: number, day: number): Date => {
+    const date = new Date(0);
+    date.setUTCFullYear(year, monthIndex, day);
+    date.setUTCHours(0, 0, 0, 0);
+    if (
+      Number.isNaN(date.getTime()) ||
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== monthIndex ||
+      date.getUTCDate() !== day
+    ) {
       throw new Error(`Invalid date format: ${dateStr}`);
     }
     return date;
+  };
+
+  const ddMmYyyyMatch = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (ddMmYyyyMatch) {
+    const [, day, month, year] = ddMmYyyyMatch;
+    return createDate(Number(year), Number(month) - 1, Number(day));
   }
 
   const dayMonthYearMatch = trimmed.match(/^(\d{2})\s+([A-Za-z]{3})\s+(\d{2})$/);
   if (dayMonthYearMatch) {
     const month = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
       .indexOf(dayMonthYearMatch[2].toLowerCase());
-    const date = new Date(2000 + Number(dayMonthYearMatch[3]), month, Number(dayMonthYearMatch[1]));
-    if (month < 0 || isNaN(date.getTime())) {
+    if (month < 0) {
       throw new Error('Invalid date format');
     }
-    return date;
+    return createDate(2000 + Number(dayMonthYearMatch[3]), month, Number(dayMonthYearMatch[1]));
   }
 
-  // Fallback for formats JS normally natively supports (MM/DD/YYYY or YYYY-MM-DD)
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    return createDate(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+  }
+
+  const usDateMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (usDateMatch) {
+    return createDate(Number(usDateMatch[3]), Number(usDateMatch[1]) - 1, Number(usDateMatch[2]));
+  }
+
+  // Keep support for other date strings accepted by the existing imports.
   const date = new Date(trimmed);
   if (isNaN(date.getTime())) {
     throw new Error(`Invalid date format: ${dateStr}`);
   }
-  return date;
+  return createDate(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 /**

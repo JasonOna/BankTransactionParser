@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { NormalizedTransaction, SyncReport, YnabPayee } from '../types';
+import { NormalizedTransaction, SyncReport, YnabPayee, YnabTransactionPayload } from '../types';
 import { getLogger } from '../utils/logger';
 
 /**
@@ -51,6 +51,37 @@ export class YnabService {
   async getPayees(): Promise<YnabPayee[]> {
     const response = await this.client.get(`/budgets/${this.budgetId}/payees`);
     return response.data.data.payees ?? [];
+  }
+
+  buildPayload(transactions: NormalizedTransaction[]): YnabTransactionPayload[] {
+    return transactions.map(txn => {
+      const rawPayeeName = txn.payee.trim();
+      const transferTargetName = this.extractTransferTarget(rawPayeeName);
+      const transferAccountId = transferTargetName
+        ? this.lookupTransferAccountId(transferTargetName)
+        : undefined;
+      const payeeName = transferTargetName ? transferTargetName : rawPayeeName;
+
+      return {
+        date: txn.date.toISOString().slice(0, 10),
+        payee_name: transferAccountId ? undefined : (payeeName || undefined),
+        memo: txn.memo,
+        category_id: transferAccountId ? null : (txn.categoryId ?? null),
+        transfer_account_id: transferAccountId,
+        amount: txn.amountMinor * 10,
+        account_id: txn.accountId,
+        cleared: 'uncleared',
+        approved: false,
+      };
+    });
+  }
+
+  async sendPayload(transactions: YnabTransactionPayload[]): Promise<{ transaction_ids?: string[] }> {
+    const response = await this.client.post(
+      `/budgets/${this.budgetId}/transactions`,
+      { transactions }
+    );
+    return response.data.data;
   }
 
   /**

@@ -26,8 +26,17 @@ export class BankAdapter {
       return [];
     }
 
+    let fileContent: string;
     try {
-      const fileContent = fs.readFileSync(filePath, 'utf-8');
+      fileContent = fs.readFileSync(filePath, 'utf-8');
+    } catch (error) {
+      throw new Error(`Failed to parse bank CSV: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return this.parseContent(fileContent, daysBack);
+  }
+
+  async parseContent(fileContent: string, daysBack?: number): Promise<NormalizedTransaction[]> {
+    try {
       const rows: BankCsvRow[] = parse(fileContent, {
         columns: true,
         skip_empty_lines: true,
@@ -64,7 +73,7 @@ export class BankAdapter {
       }
 
       this.logger.info(
-        { count: transactions.length, file: filePath },
+        { count: transactions.length },
         'Parsed bank transactions'
       );
 

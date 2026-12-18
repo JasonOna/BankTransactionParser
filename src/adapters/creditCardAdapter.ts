@@ -26,8 +26,17 @@ export class CreditCardAdapter {
       return [];
     }
 
+    let fileContent: string;
     try {
-      const fileContent = fs.readFileSync(filePath, 'utf-8');
+      fileContent = fs.readFileSync(filePath, 'utf-8');
+    } catch (error) {
+      throw new Error(`Failed to parse credit card CSV: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return this.parseContent(fileContent, daysBack);
+  }
+
+  async parseContent(fileContent: string, daysBack?: number): Promise<NormalizedTransaction[]> {
+    try {
       const metadata = this.parseMetadata(fileContent);
       const csvContent = fileContent.split(/\r?\n/).filter(line => !line.trim().startsWith('#')).join('\n');
       const rows: CreditCardCsvRow[] = parse(csvContent, {
@@ -63,7 +72,7 @@ export class CreditCardAdapter {
       }
 
       this.logger.info(
-        { count: transactions.length, file: filePath },
+        { count: transactions.length },
         'Parsed credit card transactions'
       );
 
@@ -82,11 +91,23 @@ export class CreditCardAdapter {
     const merchant = sanitizePayee(row['Merchant Name']);
     const details = row['Transaction Details'];
     const runningBalance = row['Running Balance'];
+    const processedOn = row['Processed On']?.trim() ?? '';
+    let transactionDate: Date | undefined;
+
+    if (processedOn) {
+      try {
+        transactionDate = parseDate(processedOn);
+      } catch {
+        this.logger.warn({ sourceRowNumber, processedOn }, 'Invalid Processed On date');
+      }
+    }
 
     const transaction: NormalizedTransaction = {
       date,
-      transactionDate: row['Processed On'] ? parseDate(row['Processed On']) : undefined,
+      transactionDate,
+      processedOn,
       merchant,
+      sourceCategory: row.Category?.trim(),
       payee: merchant,
       amountMinor,
       accountId: this.accountId,

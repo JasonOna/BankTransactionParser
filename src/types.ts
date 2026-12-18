@@ -9,6 +9,7 @@
 export interface NormalizedTransaction {
   date: Date;
   transactionDate?: Date;
+  processedOn?: string;
   merchant: string;
   payee: string;
   amountMinor: number;
@@ -16,6 +17,7 @@ export interface NormalizedTransaction {
   amount?: number;
   accountId: string;
   categoryId?: string;
+  sourceCategory?: string;
   memo?: string;
   rawDescription: string;
   transactionType?: string;
@@ -46,6 +48,7 @@ export interface CreditCardCsvRow {
   'Transaction Details': string;
   Amount: string;
   'Merchant Name': string;
+  Category?: string;
   'Transaction Type': string;
   'Processed On'?: string;
   'Running Balance': number;
@@ -88,6 +91,28 @@ export interface Config {
   logLevel: string;
   daysBack?: number;
   liveRun?: boolean;
+}
+
+export interface WebConfig {
+  ynabApiKey: string;
+  ynabBudgetId: string;
+  accountMappings: {
+    savings: string;
+    credit_card: string;
+  };
+  port: number;
+}
+
+export interface YnabTransactionPayload {
+  account_id: string;
+  date: string;
+  amount: number;
+  payee_name?: string;
+  category_id: string | null;
+  memo?: string;
+  transfer_account_id?: string;
+  cleared: 'uncleared';
+  approved: false;
 }
 
 export interface YnabPayee {
