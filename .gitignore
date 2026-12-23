@@ -6,6 +6,7 @@ yarn.lock
 # Build output
 dist/
 *.js
+!public/app.js
 *.js.map
 *.d.ts
 

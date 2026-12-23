@@ -8,13 +8,23 @@
  */
 export interface NormalizedTransaction {
   date: Date;
+  transactionDate?: Date;
+  processedOn?: string;
   merchant: string;
   payee: string;
-  amount: number; // Always positive; sign indicates direction
+  amountMinor: number;
+  /** @deprecated Use amountMinor. Kept for compatibility with existing matchers. */
+  amount?: number;
   accountId: string;
   categoryId?: string;
+  sourceCategory?: string;
   memo?: string;
-  uniquenessKey?: string; // To differentiate multiple similar txns
+  rawDescription: string;
+  transactionType?: string;
+  sourceRowNumber: number;
+  balanceBefore?: number;
+  balanceAfter?: number;
+  balanceSource?: 'source' | 'derived';
   source: 'bank' | 'credit_card'; // Origin source for debugging
   importId: string; // Deterministic hash for YNAB idempotency
 }
@@ -38,7 +48,14 @@ export interface CreditCardCsvRow {
   'Transaction Details': string;
   Amount: string;
   'Merchant Name': string;
+  Category?: string;
+  'Transaction Type': string;
+  'Processed On'?: string;
   'Running Balance': number;
+}
+
+export interface CreditCardMetadata {
+  openingBalanceMinor: number;
 }
 
 /**
@@ -71,10 +88,31 @@ export interface Config {
   accountMappings: Record<string, string>; // account name -> YNAB account ID
   bankCsvPath: string;
   creditCardCsvPath: string;
-  creditCardStartingBalance: string;
   logLevel: string;
   daysBack?: number;
   liveRun?: boolean;
+}
+
+export interface WebConfig {
+  ynabApiKey: string;
+  ynabBudgetId: string;
+  accountMappings: {
+    savings: string;
+    credit_card: string;
+  };
+  port: number;
+}
+
+export interface YnabTransactionPayload {
+  account_id: string;
+  date: string;
+  amount: number;
+  payee_name?: string;
+  category_id: string | null;
+  memo?: string;
+  transfer_account_id?: string;
+  cleared: 'uncleared';
+  approved: false;
 }
 
 export interface YnabPayee {

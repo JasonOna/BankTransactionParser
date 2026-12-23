@@ -1,21 +1,27 @@
 {
   "name": "ynab-transaction-sync",
   "version": "1.0.0",
-  "description": "Sync bank and credit card transactions to YNAB",
+  "description": "Local webpage for reviewing and sending bank and credit card transactions to YNAB",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
-    "dev": "ts-node src/index.ts",
+    "dev": "ts-node src/server.ts",
+    "web": "npm run build && node dist/server.js",
     "sync": "npm run build && node dist/index.js",
-    "lint": "eslint . --ext .ts"
+    "lint": "eslint . --ext .ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "axios": "^1.6.0",
+    "better-sqlite3": "^13.2.0",
     "csv-parse": "^5.4.0",
     "dotenv": "^16.3.1",
+    "express": "^5.3.0",
     "pino": "^8.16.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/express": "^5.0.6",
     "@types/node": "^20.0.0",
     "@typescript-eslint/eslint-plugin": "^8.60.0",
     "@typescript-eslint/parser": "^8.60.0",
