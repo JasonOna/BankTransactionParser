@@ -8,11 +8,12 @@ import { NormalizedTransaction, YnabCategory, YnabPayee } from './types';
 import { normalizeLookupText } from './utils/utils';
 import { YnabService } from './services/ynabService';
 import { TransactionDatabase } from './services/transactionDatabase';
+import { findRecentYnabMatch } from './services/transactionMatcher';
 
 interface StoredRow {
   id: string;
   transaction: NormalizedTransaction;
-  duplicate: boolean;
+  ynabMatch?: { date: string; payee?: string | null };
 }
 
 interface ImportSession {
@@ -99,11 +100,12 @@ app.post('/api/parse', async (req: Request, res: Response) => {
   }
 
   const source = detectCsvType(csv);
-  const [options, transactions] = await Promise.all([
+  const [options, transactions, ynabTransactions] = await Promise.all([
     getYnabOptions(),
     source === 'bank'
       ? bankAdapter.parseContent(csv)
       : creditCardAdapter.parseContent(csv),
+    ynab.getRecentTransactions(),
   ]);
   const sessionId = crypto.randomUUID();
   const rows = new Map<string, StoredRow>();
@@ -123,10 +125,13 @@ app.post('/api/parse', async (req: Request, res: Response) => {
         ? sourceCategoryMatches[0].id
         : undefined;
     const id = crypto.randomUUID();
+    const match = findRecentYnabMatch(transaction, ynabTransactions);
     const stored: StoredRow = {
       id,
       transaction,
-      duplicate: database.isDuplicate(transaction),
+      ynabMatch: match
+        ? { date: match.date, payee: match.payee_name }
+        : undefined,
     };
     rows.set(id, stored);
   }
@@ -134,7 +139,7 @@ app.post('/api/parse', async (req: Request, res: Response) => {
 
   res.json({
     sessionId,
-    rows: [...rows.values()].map(({ id, transaction, duplicate }) => ({
+    rows: [...rows.values()].map(({ id, transaction, ynabMatch }) => ({
       id,
       date: transaction.date.toISOString().slice(0, 10),
       amountMinor: transaction.amountMinor,
@@ -145,7 +150,7 @@ app.post('/api/parse', async (req: Request, res: Response) => {
       source: transaction.source,
       processedOn: transaction.processedOn ?? '',
       isProcessed: transaction.source === 'bank' || Boolean(transaction.transactionDate),
-      duplicate,
+      ynabMatch,
     })),
     payees: options.payees,
     categories: options.categories,
@@ -246,7 +251,7 @@ app.post('/api/stages/:stageId/send', async (req: Request, res: Response) => {
   try {
     const result = await ynab.sendPayload(stage.payload);
     try {
-      database.recordSuccessfulTransactions(stage.transactions);
+      database.recordSuccessfulMappings(stage.transactions);
     } catch (error) {
       stagedImports.delete(stageId);
       const message = error instanceof Error ? error.message : String(error);

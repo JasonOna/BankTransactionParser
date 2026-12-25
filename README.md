@@ -17,12 +17,12 @@ The server binds to localhost only. YNAB credentials stay on the server and are 
 
 1. Paste a supported bank or card CSV into the text area. The app detects the format from its header and uses the configured YNAB account mapping.
 2. Review every row. Payee and category are editable, and payees are suggested from YNAB. Orange payee fields don't match an existing YNAB payee. Saved payee/category mappings are applied automatically before review.
-3. Rows matching a successfully sent transaction by transaction date, amount, memo, and payee are highlighted red. They are still included in the payload.
+3. The app checks YNAB for transactions from the last 30 days. Rows with the same account and exact amount as a YNAB transaction within 3 days are highlighted red as possible matches. They are still included in the payload.
 4. Card rows with a blank or invalid `Processed On` date are highlighted grey and excluded from the payload. Bank rows are treated as processed.
 5. Submit the reviewed rows to stage the payload. Inspect the exact YNAB request on the payload tab, then choose **Send to YNAB** to confirm.
-6. Only after YNAB accepts the request are transactions added to repeat history and manual payee/category choices remembered.
+6. Only after YNAB accepts the request are manual payee/category choices remembered locally.
 
-The local SQLite database is stored at `data/transactions.sqlite`. On its first run, the app imports mappings from `data/payee-aliases.json` and `data/payee-categories.json` if present. New mappings and repeat history stay local.
+The local SQLite database is stored at `data/transactions.sqlite` and is used for payee/category preferences, not duplicate detection. On its first run, the app imports mappings from `data/payee-aliases.json` and `data/payee-categories.json` if present. Duplicate detection uses the recent YNAB transaction history fetched by the server.
 
 ## Supported CSV formats
 

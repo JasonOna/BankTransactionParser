@@ -79,7 +79,7 @@ function renderRows() {
 
   for (const transaction of transactions) {
     const tr = document.createElement('tr');
-    if (transaction.duplicate) tr.classList.add('repeat');
+    if (transaction.ynabMatch) tr.classList.add('ynab-match');
     if (!transaction.isProcessed) tr.classList.add('unprocessed');
 
     const date = document.createElement('td');
@@ -135,18 +135,22 @@ function renderRows() {
     const status = document.createElement('td');
     const badges = document.createElement('div');
     badges.className = 'status-list';
-    if (transaction.duplicate) badges.append(makeBadge('Repeat', 'repeat'));
+    if (transaction.ynabMatch) {
+      const match = makeBadge('YNAB match', 'ynab-match');
+      match.title = `${transaction.ynabMatch.payee || 'Transaction'} on ${transaction.ynabMatch.date}`;
+      badges.append(match);
+    }
     if (!transaction.isProcessed) badges.append(makeBadge('Unprocessed', 'unprocessed'));
-    if (!transaction.duplicate && transaction.isProcessed) badges.append(makeBadge('Ready', 'ready'));
+    if (!transaction.ynabMatch && transaction.isProcessed) badges.append(makeBadge('Ready', 'ready'));
     status.append(badges);
     tr.append(status);
 
     rowsBody.append(tr);
   }
 
-  const duplicates = transactions.filter(row => row.duplicate).length;
+  const matches = transactions.filter(row => row.ynabMatch).length;
   const unprocessed = transactions.filter(row => !row.isProcessed).length;
-  rowCount.textContent = `${transactions.length} rows · ${duplicates} repeats · ${unprocessed} unprocessed`;
+  rowCount.textContent = `${transactions.length} rows · ${matches} possible YNAB matches · ${unprocessed} unprocessed`;
   rowsSection.classList.toggle('hidden', transactions.length === 0);
 }
 

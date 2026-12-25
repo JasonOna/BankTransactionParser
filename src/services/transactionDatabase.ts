@@ -19,17 +19,6 @@ export class TransactionDatabase {
     this.db = new Database(databasePath);
     this.db.pragma('journal_mode = WAL');
     this.db.exec(`
-      CREATE TABLE IF NOT EXISTS duplicate_history (
-        id INTEGER PRIMARY KEY,
-        date TEXT NOT NULL,
-        amount_minor INTEGER NOT NULL,
-        memo TEXT NOT NULL,
-        payee TEXT NOT NULL,
-        normalized_memo TEXT NOT NULL,
-        normalized_payee TEXT NOT NULL,
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        UNIQUE (date, amount_minor, normalized_memo, normalized_payee)
-      );
       CREATE TABLE IF NOT EXISTS merchant_aliases (
         normalized_merchant TEXT PRIMARY KEY,
         payee TEXT NOT NULL
@@ -47,19 +36,6 @@ export class TransactionDatabase {
       );
     `);
     this.migrateLegacyMappings();
-  }
-
-  isDuplicate(transaction: NormalizedTransaction): boolean {
-    return Boolean(this.db.prepare(`
-      SELECT 1 FROM duplicate_history
-      WHERE date = ? AND amount_minor = ? AND normalized_memo = ? AND normalized_payee = ?
-      LIMIT 1
-    `).get(
-      this.transactionDate(transaction),
-      transaction.amountMinor,
-      normalizeLookupText(transaction.memo ?? ''),
-      normalizeLookupText(transaction.payee),
-    ));
   }
 
   getPayeeForMerchant(merchant: string): string | undefined {
@@ -87,13 +63,8 @@ export class TransactionDatabase {
     return row?.category_id;
   }
 
-  recordSuccessfulTransactions(transactions: NormalizedTransaction[]): void {
+  recordSuccessfulMappings(transactions: NormalizedTransaction[]): void {
     const save = this.db.transaction((rows: NormalizedTransaction[]) => {
-      const insertHistory = this.db.prepare(`
-        INSERT OR IGNORE INTO duplicate_history
-          (date, amount_minor, memo, payee, normalized_memo, normalized_payee)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `);
       const saveAlias = this.db.prepare(
         'INSERT OR REPLACE INTO merchant_aliases (normalized_merchant, payee) VALUES (?, ?)',
       );
@@ -102,14 +73,6 @@ export class TransactionDatabase {
       );
 
       for (const transaction of rows) {
-        insertHistory.run(
-          this.transactionDate(transaction),
-          transaction.amountMinor,
-          transaction.memo ?? '',
-          transaction.payee,
-          normalizeLookupText(transaction.memo ?? ''),
-          normalizeLookupText(transaction.payee),
-        );
         saveAlias.run(normalizeLookupText(transaction.merchant), transaction.payee);
         if (transaction.categoryId) {
           saveCategory.run(normalizeLookupText(transaction.payee), transaction.categoryId);
@@ -122,10 +85,6 @@ export class TransactionDatabase {
 
   close(): void {
     this.db.close();
-  }
-
-  private transactionDate(transaction: NormalizedTransaction): string {
-    return transaction.date.toISOString().slice(0, 10);
   }
 
   private migrateLegacyMappings(): void {

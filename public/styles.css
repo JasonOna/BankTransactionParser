@@ -50,8 +50,8 @@ textarea:focus, input:focus, select:focus { border-color: #5da77f; box-shadow: 0
 table { width: 100%; min-width: 900px; border-collapse: collapse; }
 th { padding: 12px 13px; text-align: left; background: #f7f9f8; color: #78867e; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 td { padding: 10px 12px; border-top: 1px solid #eef2ef; font-size: 12px; }
-tr.repeat { background: #fff0ef; }
 tr.unprocessed { background: #f0f1f1; }
+tr.ynab-match { background: #fff0ef; }
 .date-cell, .amount-col { white-space: nowrap; }
 .amount-cell { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; }
 .row-input, .row-select { width: 100%; min-width: 120px; padding: 8px 9px; border: 1px solid #e1e9e4; border-radius: 7px; outline: none; background: #fff; font-size: 12px; }
@@ -60,7 +60,7 @@ tr.unprocessed { background: #f0f1f1; }
 .memo-cell { max-width: 280px; color: #697970; overflow-wrap: anywhere; }
 .status-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .badge { display: inline-block; padding: 4px 7px; border-radius: 999px; font-size: 10px; font-weight: 750; white-space: nowrap; }
-.badge.repeat { color: #a73d38; background: #fbdad7; }
+.badge.ynab-match { color: #a73d38; background: #fbdad7; }
 .badge.unprocessed { color: #69736e; background: #e2e5e3; }
 .badge.ready { color: #327652; background: #e3f3e9; }
 .bottom-toolbar { margin-top: 16px; }

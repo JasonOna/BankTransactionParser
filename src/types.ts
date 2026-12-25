@@ -127,6 +127,14 @@ export interface YnabCategory {
   name: string;
 }
 
+export interface YnabRecentTransaction {
+  account_id: string;
+  date: string;
+  amount: number;
+  payee_name?: string | null;
+  deleted?: boolean;
+}
+
 export interface PayeeAliasData {
   merchantAliases: Record<string, string>;
   keywordAliases: Record<string, string>;

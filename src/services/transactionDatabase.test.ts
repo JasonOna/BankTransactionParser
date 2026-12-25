@@ -38,26 +38,9 @@ function createDatabase(): TransactionDatabase {
 }
 
 describe('TransactionDatabase', () => {
-  it('matches the all-time key using date, amount, memo, and payee', () => {
-    const database = createDatabase();
-    const original = makeTransaction();
-
-    expect(database.isDuplicate(original)).toBe(false);
-    database.recordSuccessfulTransactions([original]);
-    expect(database.isDuplicate(makeTransaction({
-      payee: 'CAFE-ROMA',
-      memo: ' lunch ',
-    }))).toBe(true);
-
-    expect(database.isDuplicate(makeTransaction({ amountMinor: -1251 }))).toBe(false);
-    expect(database.isDuplicate(makeTransaction({ memo: 'Dinner' }))).toBe(false);
-    expect(database.isDuplicate(makeTransaction({ date: new Date('2026-03-11T00:00:00.000Z') }))).toBe(false);
-    expect(database.isDuplicate(makeTransaction({ payee: 'Cafe Rosso' }))).toBe(false);
-  });
-
   it('remembers payee and category edits after successful sends', () => {
     const database = createDatabase();
-    database.recordSuccessfulTransactions([
+    database.recordSuccessfulMappings([
       makeTransaction({ payee: 'Cafe Roma', categoryId: 'category-id' }),
     ]);
 

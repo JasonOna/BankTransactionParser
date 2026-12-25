@@ -1,5 +1,11 @@
 import axios, { AxiosInstance } from 'axios';
-import { NormalizedTransaction, SyncReport, YnabPayee, YnabTransactionPayload } from '../types';
+import {
+  NormalizedTransaction,
+  SyncReport,
+  YnabPayee,
+  YnabRecentTransaction,
+  YnabTransactionPayload,
+} from '../types';
 import { getLogger } from '../utils/logger';
 
 /**
@@ -51,6 +57,18 @@ export class YnabService {
   async getPayees(): Promise<YnabPayee[]> {
     const response = await this.client.get(`/budgets/${this.budgetId}/payees`);
     return response.data.data.payees ?? [];
+  }
+
+  async getRecentTransactions(): Promise<YnabRecentTransaction[]> {
+    const since = new Date();
+    since.setUTCDate(since.getUTCDate() - 30);
+    const sinceDate = since.toISOString().slice(0, 10);
+    const response = await this.client.get(`/budgets/${this.budgetId}/transactions`, {
+      params: { since_date: sinceDate },
+    });
+    return (response.data.data.transactions ?? []).filter(
+      (transaction: YnabRecentTransaction) => !transaction.deleted,
+    );
   }
 
   buildPayload(transactions: NormalizedTransaction[]): YnabTransactionPayload[] {
